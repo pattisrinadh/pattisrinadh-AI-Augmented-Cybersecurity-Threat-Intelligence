@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Security alerts · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">SECURITY ALERTS · STORED ANALYSIS</p>
+  <h1>Security alerts</h1>
+  <p class="intro">Review explainable risk scores from traffic analysis and successful live threat-intelligence lookups. Demo results are never stored as real alerts.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="alerts-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ALERT HISTORY · {{ total }} MATCHING</p>
+      <h2 id="alerts-title">Filter and review alerts</h2>
+    </div>
+    <a class="secondary-link" href="{{ url_for('main.intelligence') }}">Threat intelligence</a>
+  </div>
+  <form class="alert-filters" method="get" action="{{ url_for('main.alerts') }}">
+    <label>
+      <span>Search IP or threat</span>
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="IP address or threat name">
+    </label>
+    <label>
+      <span>Severity</span>
+      <select name="severity">
+        <option value="">All severities</option>
+        {% for level in ("Low", "Medium", "High") %}
+        <option value="{{ level }}" {% if filters.severity == level %}selected{% endif %}>{{ level }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Status</span>
+      <select name="status">
+        <option value="">All statuses</option>
+        <option value="new" {% if filters.status == "new" %}selected{% endif %}>New</option>
+        <option value="reviewed" {% if filters.status == "reviewed" %}selected{% endif %}>Reviewed</option>
+        <option value="resolved" {% if filters.status == "resolved" %}selected{% endif %}>Resolved</option>
+      </select>
+    </label>
+    <label>
+      <span>Detection time</span>
+      <select name="sort">
+        <option value="desc" {% if filters.sort == "desc" %}selected{% endif %}>Newest first</option>
+        <option value="asc" {% if filters.sort == "asc" %}selected{% endif %}>Oldest first</option>
+      </select>
+    </label>
+    <button class="primary-button" type="submit">Apply filters</button>
+  </form>
+
+  {% if alerts %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Severity / score</th>
+          <th scope="col">Threat</th>
+          <th scope="col">Category</th>
+          <th scope="col">Source IP</th>
+          <th scope="col">Status</th>
+          <th scope="col">Detected</th>
+          <th scope="col">Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for alert in alerts %}
+        <tr>
+          <td><span class="risk-chip {{ alert.severity|lower }}">{{ alert.severity }} · {{ alert.risk_score }}/100</span></td>
+          <td><a href="{{ url_for('main.alert_detail', alert_id=alert.alert_id) }}">{{ alert.threat_name }}</a></td>
+          <td>{{ alert.attack_category }}</td>
+          <td>{{ alert.source_ip or "Not available" }}</td>
+          <td><span class="status-chip {{ alert.status }}">{{ alert.status|title }}</span></td>
+          <td>{{ alert.detected_at }}</td>
+          <td>
+            <a class="table-link" href="{{ url_for('main.alert_detail', alert_id=alert.alert_id) }}">Details</a>
+            {% if alert.status == "new" %}
+            <form class="inline-status-form" method="post" action="{{ url_for('main.update_alert_status', alert_id=alert.alert_id) }}">
+              <input type="hidden" name="status" value="reviewed">
+              <button class="table-action" type="submit">Mark reviewed</button>
+            </form>
+            {% elif alert.status == "reviewed" %}
+            <form class="inline-status-form" method="post" action="{{ url_for('main.update_alert_status', alert_id=alert.alert_id) }}">
+              <input type="hidden" name="status" value="resolved">
+              <button class="table-action" type="submit">Resolve</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No alerts match these filters. Analyze authorized traffic or run a live threat-intelligence lookup to create persisted alerts.</p>
+  {% endif %}
+</section>
+{% endblock %}

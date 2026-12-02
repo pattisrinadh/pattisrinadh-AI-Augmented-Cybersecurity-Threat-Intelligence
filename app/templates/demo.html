@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Simulated project demo · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">COLLEGE PRESENTATION · SIMULATED DATA ONLY</p>
+  <h1>Project demo</h1>
+  <p class="intro">Run the complete workflow with a small, bundled synthetic dataset. No real network traffic is collected, no external threat-intelligence request is made, and demo alerts are not written into the real alert history.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="demo-run-title">
+  <div class="notice demo-notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <p><strong>Simulated demonstration.</strong> The temporary Random Forest is trained on the bundled sample training CSV; the predictions use a separate sample traffic CSV. Example reputation values are simulated and are never treated as live intelligence.</p>
+  </div>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">END-TO-END WALKTHROUGH</p>
+      <h2 id="demo-run-title">Run the sample workflow</h2>
+    </div>
+    <span class="preview-badge demo-badge">SIMULATED DATA</span>
+  </div>
+  <div class="command-block">
+    <p>Training sample: <code>data/demo/demo_training.csv</code></p>
+    <p>Traffic sample: <code>data/demo/demo_traffic.csv</code></p>
+    <p>The temporary model and metrics are deleted after each run; your production model, analyses, alerts, and API history are unchanged.</p>
+  </div>
+  <form method="post" class="upload-form">
+    <button class="primary-button" type="submit">Run simulated end-to-end demo</button>
+  </form>
+  {% if error %}
+  <div class="form-error" role="alert">{{ error }}</div>
+  {% endif %}
+</section>
+
+{% if result %}
+<section class="workflow-panel" aria-labelledby="demo-results-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">SIMULATED RUN · {{ result.filename }}</p>
+      <h2 id="demo-results-title">Sample model predictions</h2>
+    </div>
+    <span class="preview-badge demo-badge">NOT REAL TRAFFIC</span>
+  </div>
+  <div class="metric-grid">
+    <article class="metric-card"><p class="metric-label">Sample flows</p><p class="metric-value">{{ result.total }}</p></article>
+    <article class="metric-card"><p class="metric-label">Predicted normal</p><p class="metric-value normal-value">{{ result.normal }}</p></article>
+    <article class="metric-card"><p class="metric-label">Predicted malicious</p><p class="metric-value warning-value">{{ result.malicious }}</p></article>
+    <article class="metric-card"><p class="metric-label">Generated demo alerts</p><p class="metric-value danger-value">{{ result.alert_count }}</p></article>
+  </div>
+  <p class="form-help">The model metrics below are measured on the small simulated training split only; they are not representative of production performance.</p>
+  <div class="metric-grid model-metrics">
+    <article class="metric-card"><p class="metric-label">Sample accuracy</p><p class="metric-value">{{ "%.3f"|format(result.metrics.accuracy) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Sample precision</p><p class="metric-value">{{ "%.3f"|format(result.metrics.precision_macro) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Sample recall</p><p class="metric-value">{{ "%.3f"|format(result.metrics.recall_macro) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Sample F1</p><p class="metric-value">{{ "%.3f"|format(result.metrics.f1_macro) }}</p></article>
+  </div>
+  <h3 class="subheading">Detected sample categories</h3>
+  {% if result.attack_distribution %}
+  <div class="summary-pills">{% for item in result.attack_distribution %}<span>{{ item.label }} <strong>{{ item.count }}</strong></span>{% endfor %}</div>
+  {% else %}
+  <p class="empty-state">No malicious labels were predicted in this sample run.</p>
+  {% endif %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead><tr>{% for column in result.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in result.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+</section>
+
+<section class="workflow-panel" aria-labelledby="demo-intel-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">SIMULATED FIXTURE · NO API REQUEST</p>
+      <h2 id="demo-intel-title">Example threat intelligence</h2>
+    </div>
+    <span class="preview-badge demo-badge">SIMULATED · NOT LIVE</span>
+  </div>
+  <div class="notice demo-notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <p><strong>Illustrative data only.</strong> This example is not from AbuseIPDB or another provider, is not saved to threat lookup history, and does not change the risk scores above.</p>
+  </div>
+  <dl class="alert-detail-grid">
+    <div><dt>Example IP</dt><dd>{{ result.intelligence.ip_address }}</dd></div>
+    <div><dt>Reputation score</dt><dd>{{ result.intelligence.score }}/100 (simulated)</dd></div>
+    <div><dt>Country / ISP</dt><dd>{{ result.intelligence.country }} / {{ result.intelligence.isp }}</dd></div>
+    <div><dt>Example reports</dt><dd>{{ result.intelligence.total_reports }} (simulated)</dd></div>
+    <div><dt>Example categories</dt><dd>{{ result.intelligence.categories|join(", ") }}</dd></div>
+    <div><dt>Source</dt><dd>{{ result.intelligence.source }}</dd></div>
+  </dl>
+</section>
+
+<section class="workflow-panel" aria-labelledby="demo-alerts-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">GENERATED IN MEMORY · NOT STORED AS LIVE ALERTS</p>
+      <h2 id="demo-alerts-title">Example security alerts</h2>
+    </div>
+    <a class="secondary-link" href="{{ url_for('main.alerts') }}">Real alert history</a>
+  </div>
+  {% if result.alerts %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Threat</th><th scope="col">Category</th><th scope="col">Source IP</th><th scope="col">Risk score</th><th scope="col">Severity</th><th scope="col">Reason / action</th></tr></thead>
+      <tbody>
+        {% for alert in result.alerts %}
+        <tr>
+          <td>{{ alert.threat_name }}</td>
+          <td>{{ alert.attack_category }}</td>
+          <td>{{ alert.source_ip or "Not in sample" }}</td>
+          <td>{{ alert.risk_score }}/100</td>
+          <td><span class="risk-chip {{ alert.severity|lower }}">{{ alert.severity }}</span></td>
+          <td>{{ alert.detection_reason }} {{ alert.recommended_action }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">The sample model did not produce any malicious predictions in this run.</p>
+  {% endif %}
+</section>
+
+<section class="workflow-panel" aria-labelledby="demo-report-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">DEMO REPORT SAVED TO LOCAL HISTORY</p>
+      <h2 id="demo-report-title">Sample PDF report</h2>
+    </div>
+    <span class="preview-badge demo-badge">DEMO / SAMPLE</span>
+  </div>
+  <p class="form-help">This report contains the simulated predictions and example intelligence shown above. Its metadata is marked as a demo report.</p>
+  {% if result.download_url %}
+  <div class="detail-actions">
+    <a class="primary-button button-link" href="{{ result.download_url }}">Download sample PDF</a>
+    <a class="secondary-link" href="{{ result.report_url }}">View report details</a>
+    <a class="secondary-link" href="{{ url_for('main.reports') }}">Report history</a>
+  </div>
+  {% else %}
+  <p class="form-error" role="alert">The PDF report could not be saved. Predictions above are simulated and were not stored as real analysis.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

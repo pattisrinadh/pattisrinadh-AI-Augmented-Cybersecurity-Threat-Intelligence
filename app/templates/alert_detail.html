@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Alert details · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">SECURITY ALERT · {{ alert.alert_id }}</p>
+  <h1>{{ alert.threat_name }}</h1>
+  <p class="intro">Review the evidence, explainable risk score, and defensive recommendation. This project does not automatically block addresses or change network settings.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="detail-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">ALERT DETAILS</p>
+      <h2 id="detail-title">{{ alert.attack_category }}</h2>
+    </div>
+    <span class="risk-chip {{ alert.severity|lower }}">{{ alert.severity }} · {{ alert.risk_score }}/100</span>
+  </div>
+  <dl class="alert-detail-grid">
+    <div><dt>Source IP</dt><dd>{{ alert.source_ip or "Not available in the analyzed dataset" }}</dd></div>
+    <div><dt>Detected</dt><dd>{{ alert.detected_at }}</dd></div>
+    <div><dt>Status</dt><dd><span class="status-chip {{ alert.status }}">{{ alert.status|title }}</span></dd></div>
+    <div><dt>Analysis run</dt><dd>{{ alert.analysis_run_id or "Threat intelligence lookup" }}</dd></div>
+    {% if alert.reviewed_at %}<div><dt>Reviewed</dt><dd>{{ alert.reviewed_at }}</dd></div>{% endif %}
+    {% if alert.resolved_at %}<div><dt>Resolved</dt><dd>{{ alert.resolved_at }}</dd></div>{% endif %}
+  </dl>
+</section>
+
+<section class="workflow-panel" aria-labelledby="reason-title">
+  <p class="eyebrow">WHY THIS ALERT WAS CREATED</p>
+  <h2 id="reason-title">Detection reason</h2>
+  <p class="detail-copy">{{ alert.detection_reason }}</p>
+  {% if alert.limited_information %}
+  <div class="notice limited-notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <p><strong>Limited information.</strong> No successful live threat-intelligence result was available; the score uses the traffic detection evidence only.</p>
+  </div>
+  {% endif %}
+  <h3 class="subheading">Risk score components</h3>
+  <div class="component-list">
+    {% for component, points in alert.risk_components.items() %}
+    <div><span>{{ component|replace("_", " ")|title }}</span><strong>+{{ points }}</strong></div>
+    {% endfor %}
+  </div>
+</section>
+
+{% if alert.threat_intelligence %}
+<section class="workflow-panel" aria-labelledby="intel-title">
+  <p class="eyebrow">LIVE THREAT INTELLIGENCE</p>
+  <h2 id="intel-title">Reputation context</h2>
+  <dl class="alert-detail-grid">
+    <div><dt>Source</dt><dd>{{ alert.threat_intelligence.source }}</dd></div>
+    <div><dt>Reputation score</dt><dd>{{ alert.threat_intelligence.score if alert.threat_intelligence.score is not none else "Unavailable" }}</dd></div>
+    <div><dt>Reports</dt><dd>{{ alert.threat_intelligence.total_reports if alert.threat_intelligence.total_reports is not none else "Unavailable" }}</dd></div>
+    <div><dt>Country / ISP</dt><dd>{{ alert.threat_intelligence.country or "Unknown" }} / {{ alert.threat_intelligence.isp or "Unknown" }}</dd></div>
+    <div><dt>Last reported</dt><dd>{{ alert.threat_intelligence.last_reported or "Unavailable" }}</dd></div>
+  </dl>
+</section>
+{% endif %}
+
+<section class="workflow-panel" aria-labelledby="action-title">
+  <p class="eyebrow">DEFENSIVE RECOMMENDATION</p>
+  <h2 id="action-title">Recommended action</h2>
+  <p class="detail-copy">{{ alert.recommended_action }}</p>
+  <div class="detail-actions">
+    <a class="secondary-link" href="{{ url_for('main.alerts') }}">Back to alert history</a>
+    {% if alert.status == "new" %}
+    <form method="post" action="{{ url_for('main.update_alert_status', alert_id=alert.alert_id) }}">
+      <input type="hidden" name="status" value="reviewed">
+      <button class="primary-button" type="submit">Mark as reviewed</button>
+    </form>
+    {% elif alert.status == "reviewed" %}
+    <form method="post" action="{{ url_for('main.update_alert_status', alert_id=alert.alert_id) }}">
+      <input type="hidden" name="status" value="resolved">
+      <button class="primary-button" type="submit">Mark as resolved</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

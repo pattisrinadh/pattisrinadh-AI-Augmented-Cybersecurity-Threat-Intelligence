@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Threat intelligence · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">INDICATOR ENRICHMENT · PUBLIC IP LOOKUP</p>
+  <h1>Threat intelligence</h1>
+  <p class="intro">Check a public IPv4 or IPv6 address against AbuseIPDB. Use results as context for investigation, not as a standalone block decision.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="lookup-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">REPUTATION LOOKUP</p>
+      <h2 id="lookup-title">Search an IP address</h2>
+    </div>
+    {% if api_mode == "live" %}
+    <span class="preview-badge real-badge"><span class="status-dot"></span> LIVE API</span>
+    {% else %}
+    <span class="preview-badge demo-badge">DEMO MODE · NO API KEY</span>
+    {% endif %}
+  </div>
+
+  {% if api_mode == "demo" %}
+  <div class="notice demo-notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <p><strong>Demo mode.</strong> Search input is validated and saved locally, but no external API request is made. Reputation fields will say “Not available in demo mode”; no sample score is shown.</p>
+  </div>
+  {% endif %}
+
+  <form class="upload-form intelligence-form" id="threat-search-form" method="post">
+    <label class="file-label" for="ip-address">Public IPv4 or IPv6 address</label>
+    <input id="ip-address" name="ip_address" type="text" inputmode="url"
+           placeholder="e.g. 8.8.8.8" value="{{ searched_ip }}" required
+           autocomplete="off" spellcheck="false">
+    <button class="primary-button" id="threat-search-button" type="submit">Search</button>
+    <div class="loading-indicator" id="threat-search-loading" role="status" aria-live="polite" hidden>
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <span>Checking reputation…</span>
+    </div>
+  </form>
+
+  {% if error %}
+  <div class="form-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if result %}
+  <section class="intel-result" aria-labelledby="intel-result-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">
+          {% if result.mode == "demo" %}DEMO RESPONSE · NO LIVE LOOKUP{% elif result.outcome == "success" %}LIVE REPUTATION RESPONSE{% else %}LOOKUP NOT COMPLETED{% endif %}
+        </p>
+        <h2 id="intel-result-title">{{ result.ip_address }}</h2>
+      </div>
+      <span class="risk-chip {{ result.risk_key }}">{{ result.risk_label }}</span>
+    </div>
+    <div class="intel-grid">
+      <article class="intel-fact">
+        <p class="metric-label">Abuse confidence</p>
+        {% if result.score is not none %}<p class="metric-value">{{ result.score }}<span class="score-suffix">/100</span></p>{% else %}<p class="fact-value">Not available in demo mode</p>{% endif %}
+      </article>
+      <article class="intel-fact">
+        <p class="metric-label">Country</p>
+        <p class="fact-value">{% if result.country %}{{ result.country }}{% else %}Not available in demo mode{% endif %}</p>
+      </article>
+      <article class="intel-fact">
+        <p class="metric-label">ISP</p>
+        <p class="fact-value">{% if result.isp %}{{ result.isp }}{% else %}Not available in demo mode{% endif %}</p>
+      </article>
+      <article class="intel-fact">
+        <p class="metric-label">Reported incidents</p>
+        <p class="fact-value">{% if result.total_reports is not none %}{{ result.total_reports }}{% else %}Not available in demo mode{% endif %}</p>
+      </article>
+      <article class="intel-fact">
+        <p class="metric-label">Last reported</p>
+        <p class="fact-value">{% if result.last_reported %}{{ result.last_reported }}{% else %}Not available in demo mode{% endif %}</p>
+      </article>
+      <article class="intel-fact">
+        <p class="metric-label">Intelligence source</p>
+        <p class="fact-value">{{ result.source }}</p>
+      </article>
+    </div>
+    <div class="category-section">
+      <h3 class="subheading">Reported threat categories</h3>
+      {% if result.categories %}
+      <div class="summary-pills">{% for category in result.categories %}<span>{{ category }}</span>{% endfor %}</div>
+      {% elif result.mode == "demo" %}
+      <p class="empty-state">Categories are not available in demo mode.</p>
+      {% elif result.outcome == "success" %}
+      <p class="empty-state">No categories were returned for this lookup.</p>
+      {% else %}
+      <p class="empty-state">No threat categories are available because the lookup did not complete.</p>
+      {% endif %}
+    </div>
+    <div class="action-card">
+      <p class="eyebrow">RECOMMENDED ACTION</p>
+      <p>{{ result.recommended_action }}</p>
+    </div>
+    {% if result.outcome == "success" %}
+    <a class="secondary-link" href="{{ url_for('main.alerts') }}">View security alerts</a>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+
+<section class="workflow-panel" aria-labelledby="lookup-history-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">LOCAL SQLITE HISTORY · MOST RECENT 20</p>
+      <h2 id="lookup-history-title">Search history</h2>
+    </div>
+    <a class="secondary-link" href="{{ url_for('main.alerts') }}">Security alerts</a>
+  </div>
+  {% if history %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">IP address</th><th scope="col">Status</th><th scope="col">Risk</th><th scope="col">Source</th><th scope="col">Looked up</th></tr></thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td>{{ item.ip_address }}</td>
+          <td>{% if item.outcome == "success" %}Complete{% elif item.outcome == "demo" %}Demo only{% else %}{{ item.outcome|replace("_", " ")|title }}{% endif %}</td>
+          <td>{% if item.result.risk_label %}{{ item.result.risk_label }}{% else %}Not assessed{% endif %}</td>
+          <td>{{ item.source }}</td>
+          <td>{{ item.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No IP lookups yet. Search a public address above to begin.</p>
+  {% endif %}
+</section>
+{% endblock %}

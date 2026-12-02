@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Security reports · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">SECURITY REPORTS · PDF EXPORT</p>
+  <h1>Security reports</h1>
+  <p class="intro">Generate a downloadable report from saved traffic analyses, stored security alerts, and successful live threat-intelligence findings.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="generate-report-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">FILTER REAL STORED RESULTS</p>
+      <h2 id="generate-report-title">Generate a PDF report</h2>
+    </div>
+    <span class="preview-badge">PDF EXPORT</span>
+  </div>
+  {% if error %}
+  <div class="form-error" role="alert">{{ error }}</div>
+  {% endif %}
+  <form class="report-filters" method="post" action="{{ url_for('main.generate_report') }}">
+    <label>
+      <span>Start date</span>
+      <input type="date" name="start_date" value="{{ filters.start_date }}">
+    </label>
+    <label>
+      <span>End date</span>
+      <input type="date" name="end_date" value="{{ filters.end_date }}">
+    </label>
+    <label>
+      <span>Attack category</span>
+      <select name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+        <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Risk severity</span>
+      <select name="severity">
+        <option value="">All severities</option>
+        <option value="Low" {% if filters.severity == "Low" %}selected{% endif %}>Low</option>
+        <option value="Medium" {% if filters.severity == "Medium" %}selected{% endif %}>Medium</option>
+        <option value="High" {% if filters.severity == "High" %}selected{% endif %}>High</option>
+      </select>
+    </label>
+    <label>
+      <span>Alert status</span>
+      <select name="status">
+        <option value="">All statuses</option>
+        <option value="new" {% if filters.status == "new" %}selected{% endif %}>New</option>
+        <option value="reviewed" {% if filters.status == "reviewed" %}selected{% endif %}>Reviewed</option>
+        <option value="resolved" {% if filters.status == "resolved" %}selected{% endif %}>Resolved</option>
+      </select>
+    </label>
+    <button class="primary-button" type="submit">Generate PDF report</button>
+  </form>
+  <p class="form-help">When real analysis is available, the report uses stored results. If there are no real findings and no filters are set, a clearly marked sample report is generated instead.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="report-history-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">LOCAL REPORT ARCHIVE · {{ reports|length }} SHOWN</p>
+      <h2 id="report-history-title">Report history</h2>
+    </div>
+  </div>
+  {% if reports %}
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">Generated</th><th scope="col">Report type</th><th scope="col">Scope</th><th scope="col">Data</th><th scope="col">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for report in reports %}
+        <tr>
+          <td>{{ report.generated_at }}</td>
+          <td>{{ report.report_type }}</td>
+          <td>{{ report.summary.analysis_count }} analysis run(s) · {{ report.summary.alert_count }} alert(s)</td>
+          <td>
+            {% if report.is_demo %}
+            <span class="status-chip new">Demo / sample</span>
+            {% else %}
+            <span class="status-chip resolved">Real stored data</span>
+            {% endif %}
+          </td>
+          <td>
+            <a class="table-link" href="{{ url_for('main.report_details', report_id=report.report_id) }}">View details</a>
+            <a class="table-link" href="{{ url_for('main.download_report', report_id=report.report_id) }}">Download PDF</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No PDF reports have been generated yet. Choose filters above or use the dashboard's Generate PDF report button.</p>
+  {% endif %}
+</section>
+{% endblock %}

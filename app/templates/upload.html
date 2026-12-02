@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}Upload dataset · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">DATASET WORKFLOW · CSV VALIDATION</p>
+  <h1>Upload a traffic dataset</h1>
+  <p class="intro">Preview authorized network-flow CSV data before analysis. Uploaded files are processed in memory and are not saved as raw uploads.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="upload-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">INPUT REQUIREMENTS</p>
+      <h2 id="upload-title">Select a CSV file</h2>
+    </div>
+    <span class="preview-badge">CSV ONLY</span>
+  </div>
+  <p class="form-help">UTF-8 CSV · Maximum 25 MB · 100,000 rows · 200 columns</p>
+  <form class="upload-form" method="post" enctype="multipart/form-data">
+    <label class="file-label" for="dataset-file">Cybersecurity traffic CSV</label>
+    <input id="dataset-file" name="file" type="file" accept=".csv,text/csv" required>
+    <button class="primary-button" type="submit">Validate and preview</button>
+  </form>
+
+  {% if error %}
+  <div class="form-error" role="alert">{{ error }}</div>
+  {% endif %}
+
+  {% if preview %}
+  <section class="dataset-summary" aria-labelledby="preview-title">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">UPLOAD VALIDATED</p>
+        <h2 id="preview-title">{{ filename }}</h2>
+      </div>
+      <span class="preview-badge">{{ "%.1f"|format(size_bytes / 1048576) }} MB</span>
+    </div>
+    <div class="summary-pills">
+      <span><strong>{{ "{:,}".format(preview.row_count) }}</strong> rows</span>
+      <span><strong>{{ preview.column_count }}</strong> columns</span>
+    </div>
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr>{% for column in preview.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in preview.rows %}
+          <tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="form-help">Showing the first {{ preview.rows|length }} rows. The original upload remains unchanged.</p>
+    <a class="primary-button button-link" href="{{ url_for('main.detect') }}">Continue to threat detection</a>
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

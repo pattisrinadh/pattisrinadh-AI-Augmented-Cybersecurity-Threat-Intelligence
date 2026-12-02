@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Request error · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">REQUEST NOT COMPLETED</p>
+  <h1>We could not process that request</h1>
+  <div class="form-error" role="alert">{{ message }}</div>
+  <p class="intro"><a href="{{ url_for('main.upload') }}">Return to dataset upload</a> or <a href="{{ url_for('main.index') }}">go to the dashboard</a>.</p>
+</section>
+{% endblock %}

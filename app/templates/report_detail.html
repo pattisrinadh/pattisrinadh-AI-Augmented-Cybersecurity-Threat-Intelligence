@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Report details · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  {% if report.is_demo %}
+  <p class="eyebrow">DEMO / SAMPLE REPORT</p>
+  {% else %}
+  <p class="eyebrow">STORED SECURITY REPORT</p>
+  {% endif %}
+  <h1>{{ report.report_type }}</h1>
+  <p class="intro">Generated {{ report.generated_at }} · Report ID {{ report.report_id }}</p>
+</section>
+
+{% if report.is_demo %}
+<div class="notice demo-notice">
+  <span class="notice-icon" aria-hidden="true">i</span>
+  <p><strong>Sample data only.</strong> The PDF clearly marks all preview figures and example alerts. They are not real traffic analysis or threat intelligence findings.</p>
+</div>
+{% endif %}
+
+<section class="workflow-panel" aria-labelledby="report-details-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">REPORT SUMMARY</p>
+      <h2 id="report-details-title">Report details</h2>
+    </div>
+    <a class="primary-button button-link" href="{{ url_for('main.download_report', report_id=report.report_id) }}">Download PDF</a>
+  </div>
+  <dl class="alert-detail-grid">
+    <div><dt>Generated</dt><dd>{{ report.generated_at }}</dd></div>
+    <div><dt>Report type</dt><dd>{{ report.report_type }}</dd></div>
+    <div><dt>Analysis runs</dt><dd>{{ report.summary.analysis_count }}</dd></div>
+    <div><dt>Traffic analyzed</dt><dd>{{ report.summary.total_traffic }}</dd></div>
+    <div><dt>Normal traffic</dt><dd>{{ report.summary.normal_traffic }}</dd></div>
+    <div><dt>Malicious traffic</dt><dd>{{ report.summary.malicious_traffic }}</dd></div>
+    <div><dt>Matching alerts</dt><dd>{{ report.summary.alert_count }}</dd></div>
+    <div><dt>High-risk alerts</dt><dd>{{ report.summary.high_risk_count }}</dd></div>
+  </dl>
+  {% if report.summary.scope_description %}
+  <p class="detail-copy">{{ report.summary.scope_description }}</p>
+  {% endif %}
+  <h3 class="subheading">Applied filters</h3>
+  <div class="summary-pills">
+    {% set labels = {"start_date": "From", "end_date": "Through", "category": "Category", "severity": "Severity", "status": "Status"} %}
+    {% set has_filter = namespace(value=false) %}
+    {% for key, label in labels.items() %}
+      {% if report.filters.get(key) %}
+        {% set has_filter.value = true %}
+    <span>{{ label }} <strong>{{ report.filters[key] }}</strong></span>
+      {% endif %}
+    {% endfor %}
+    {% if not has_filter.value %}<span>All available records</span>{% endif %}
+  </div>
+  {% if report.summary.analysis_files %}
+  <h3 class="subheading">Included traffic files</h3>
+  <div class="summary-pills">
+    {% for filename in report.summary.analysis_files %}<span>{{ filename }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if report.summary.attack_distribution %}
+  <h3 class="subheading">Attack category distribution</h3>
+  <div class="summary-pills">
+    {% for item in report.summary.attack_distribution %}
+    <span>{{ item.label }} <strong>{% if item.count is none %}Sample preview{% else %}{{ item.count }}{% endif %} · {{ item.percentage }}%</strong></span>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if report.summary.severity_distribution %}
+  <h3 class="subheading">Risk severity distribution</h3>
+  <div class="summary-pills">
+    {% for item in report.summary.severity_distribution %}
+    <span>{{ item.label }} <strong>{% if item.count is none %}Sample preview{% else %}{{ item.count }}{% endif %}</strong></span>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="workflow-panel">
+  <div class="detail-actions">
+    <a class="secondary-link" href="{{ url_for('main.reports') }}">Back to report history</a>
+    <a class="secondary-link" href="{{ url_for('main.index') }}">Dashboard</a>
+  </div>
+</section>
+{% endblock %}

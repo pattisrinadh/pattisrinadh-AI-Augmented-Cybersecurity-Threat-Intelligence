@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}AI-Augmented Cybersecurity · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="welcome" id="overview">
+  <p class="eyebrow">PROJECT WORKSPACE · STEP 1</p>
+  <h1>AI-Augmented Cybersecurity<br><span>and Threat Intelligence</span></h1>
+  <p class="intro">
+    Analyze authorized network traffic, identify suspicious patterns, enrich
+    indicators with threat intelligence, and turn results into clear security
+    alerts.
+  </p>
+  <div class="notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    {% if is_real_analysis %}
+    <p><strong>Real analysis.</strong> Dashboard results are based on
+      <strong>{{ dashboard.filename }}</strong>, analyzed {{ dashboard.created_at }}.
+      <a href="{{ url_for('main.detect') }}">Analyze another CSV</a>.</p>
+    {% else %}
+    <p><strong>Learning/demo view.</strong> Dashboard figures below are sample
+      preview data, not live traffic or real detection results.
+      <a href="{{ url_for('main.upload') }}">Upload a dataset</a> or
+      <a href="{{ url_for('main.detect') }}">run threat detection</a>.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="dashboard-preview" id="dashboard-preview" aria-labelledby="dashboard-title">
+  <div class="section-heading">
+    <div>
+      {% if is_real_analysis %}
+      <p class="eyebrow">SECURITY OPERATIONS · REAL ANALYSIS</p>
+      {% else %}
+      <p class="eyebrow">SECURITY OPERATIONS · PREVIEW</p>
+      {% endif %}
+      <h2 id="dashboard-title">Dashboard overview</h2>
+    </div>
+    <div class="dashboard-actions">
+      {% if is_real_analysis %}
+      <span class="preview-badge real-badge"><span class="status-dot"></span> REAL ANALYSIS</span>
+      {% else %}
+      <span class="preview-badge"><span class="status-dot"></span> SAMPLE DATA</span>
+      {% endif %}
+      <a class="secondary-link" href="{{ url_for('main.demo_mode') }}">Run simulated demo</a>
+      <form method="post" action="{{ url_for('main.generate_report') }}">
+        <button class="primary-button" type="submit">Generate PDF report</button>
+      </form>
+    </div>
+  </div>
+  <div class="metric-grid">
+    <article class="metric-card">
+      <p class="metric-label">Traffic analyzed</p>
+      {% if is_real_analysis %}
+      <p class="metric-value">{{ "{:,}".format(dashboard.total) }}</p>
+      <p class="metric-note">rows · {{ dashboard.filename }}</p>
+      {% else %}
+      <p class="metric-value">12,480</p>
+      <p class="metric-note">records in demo preview</p>
+      {% endif %}
+    </article>
+    <article class="metric-card">
+      <p class="metric-label">Normal traffic</p>
+      {% if is_real_analysis %}
+      <p class="metric-value normal-value">{{ "{:,}".format(dashboard.normal) }}</p>
+      <p class="metric-note">predicted normal</p>
+      {% else %}
+      <p class="metric-value normal-value">11,936</p>
+      <p class="metric-note">95.6% of sample</p>
+      {% endif %}
+    </article>
+    <article class="metric-card">
+      <p class="metric-label">{% if is_real_analysis %}Detected threats{% else %}Detected attacks{% endif %}</p>
+      {% if is_real_analysis %}
+      <p class="metric-value warning-value">{{ "{:,}".format(dashboard.malicious) }}</p>
+      <p class="metric-note">persisted security alerts</p>
+      {% else %}
+      <p class="metric-value warning-value">544</p>
+      <p class="metric-note">4.4% of sample</p>
+      {% endif %}
+    </article>
+    <article class="metric-card">
+      <p class="metric-label">High-risk alerts</p>
+      {% if is_real_analysis %}
+      <p class="metric-value danger-value">{{ "{:,}".format(dashboard.high_risk) }}</p>
+      <p class="metric-note">risk score 70–100</p>
+      {% else %}
+      <p class="metric-value danger-value">38</p>
+      <p class="metric-note">review recommended</p>
+      {% endif %}
+    </article>
+  </div>
+  <div class="preview-bottom">
+    <section class="distribution" aria-labelledby="distribution-title">
+      <div class="panel-heading">
+        {% if is_real_analysis %}
+        <h3 id="distribution-title">Detected attack distribution</h3>
+        <span>Predictions</span>
+        {% else %}
+        <h3 id="distribution-title">Sample attack distribution</h3>
+        <span>Preview only</span>
+        {% endif %}
+      </div>
+      {% if is_real_analysis %}
+        {% if dashboard.attack_distribution %}
+          {% for item in dashboard.attack_distribution %}
+      <div class="bar-row">
+        <span title="{{ item.label }}">{{ item.label }}</span>
+        <div class="bar-track"><span class="bar bar-ddos" style="width: {{ item.percentage }}%"></span></div>
+        <strong>{{ item.count }}</strong>
+      </div>
+          {% endfor %}
+        {% else %}
+      <p class="empty-state">No malicious traffic was predicted in this analysis.</p>
+        {% endif %}
+      <div class="severity-summary">
+        <div class="panel-heading">
+          <h3>Risk severity</h3>
+          <span>Stored alert scores</span>
+        </div>
+        {% for item in dashboard.severity_distribution %}
+        <div class="bar-row">
+          <span>{{ item.label }}</span>
+          <div class="bar-track"><span class="bar bar-{{ item.label|lower }}" style="width: {{ item.percentage }}%"></span></div>
+          <strong>{{ item.count }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="bar-row">
+        <span>DDoS</span><div class="bar-track"><span class="bar bar-ddos"></span></div><strong>42%</strong>
+      </div>
+      <div class="bar-row">
+        <span>Brute force</span><div class="bar-track"><span class="bar bar-brute"></span></div><strong>28%</strong>
+      </div>
+      <div class="bar-row">
+        <span>Port scan</span><div class="bar-track"><span class="bar bar-scan"></span></div><strong>18%</strong>
+      </div>
+      <div class="bar-row">
+        <span>Other</span><div class="bar-track"><span class="bar bar-other"></span></div><strong>12%</strong>
+      </div>
+      {% endif %}
+    </section>
+    <section class="alerts-preview" aria-labelledby="alerts-title">
+      <div class="panel-heading">
+        {% if is_real_analysis %}
+        <h3 id="alerts-title">Recent detected alerts</h3>
+        <span>From latest analysis</span>
+        {% else %}
+        <h3 id="alerts-title">Recent alert preview</h3>
+        <span>Example records</span>
+        {% endif %}
+      </div>
+      {% if is_real_analysis %}
+        {% if dashboard.alerts %}
+          {% for alert in dashboard.alerts %}
+      <div class="alert-row">
+        <span class="risk-indicator {{ alert.risk|lower }}"></span>
+        <div>
+          <strong><a href="{{ url_for('main.alert_detail', alert_id=alert.alert_id) }}">{{ alert.title }}</a></strong>
+          <small>Risk score {{ alert.risk_score }}/100 · {{ alert.status|title }}{% if alert.source_ip %} · {{ alert.source_ip }}{% endif %}</small>
+        </div>
+        <span class="risk-label {{ alert.risk|lower }}-text">{{ alert.risk|upper }}</span>
+      </div>
+          {% endfor %}
+        {% else %}
+      <p class="empty-state">No malicious events were detected.</p>
+        {% endif %}
+      {% else %}
+      <div class="alert-row">
+        <span class="risk-indicator high"></span>
+        <div><strong>Possible DDoS activity</strong><small>Risk: High · Sample event</small></div>
+        <span class="risk-label high-text">HIGH</span>
+      </div>
+      <div class="alert-row">
+        <span class="risk-indicator medium"></span>
+        <div><strong>Repeated login attempts</strong><small>Risk: Medium · Sample event</small></div>
+        <span class="risk-label medium-text">MEDIUM</span>
+      </div>
+      <div class="alert-row">
+        <span class="risk-indicator low"></span>
+        <div><strong>Unusual port activity</strong><small>Risk: Low · Sample event</small></div>
+        <span class="risk-label low-text">LOW</span>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</section>
+
+<section class="steps" aria-labelledby="roadmap-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">BUILD IN SMALL, TESTED STEPS</p>
+      <h2 id="roadmap-title">Project roadmap</h2>
+    </div>
+    <span class="progress-label">1 of 8 modules</span>
+  </div>
+  <ol class="roadmap">
+    <li class="roadmap-item is-done">
+      <span class="step-number">01</span>
+      <div><h3>Project foundation</h3><p>Flask app, structure, and local setup</p></div>
+      <span class="step-state">READY</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">02</span>
+      <div><h3>Dataset and preprocessing</h3><p>Inspect authorized CSV data and prepare features</p></div>
+      <span class="step-state">NEXT</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">03</span>
+      <div><h3>Train and evaluate model</h3><p>Classify traffic and report evaluation metrics</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">04</span>
+      <div><h3>Database and login</h3><p>Store alerts and protect accounts with password hashing</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">05</span>
+      <div><h3>Threat intelligence and risk</h3><p>Demo-first reputation checks and explainable risk scores</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">06</span>
+      <div><h3>Dashboard and alert details</h3><p>Charts, history, and individual threat explanations</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">07</span>
+      <div><h3>Safe uploads and reports</h3><p>Validate CSV files and export analysis results</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+    <li class="roadmap-item">
+      <span class="step-number">08</span>
+      <div><h3>Test and present</h3><p>Prepare diagrams, report, slides, and a demo walkthrough</p></div>
+      <span class="step-state">PLANNED</span>
+    </li>
+  </ol>
+</section>
+{% endblock %}

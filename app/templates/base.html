@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>{% block title %}Cybersecurity Lab{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span>Sentinel <span class="brand-light">Security Lab</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="{{ url_for('main.index') }}#overview">Overview</a>
+        <a href="{{ url_for('main.index') }}#dashboard-preview">Dashboard</a>
+        <a href="{{ url_for('main.upload') }}">Upload CSV</a>
+        <a href="{{ url_for('main.detect') }}">Threat detection</a>
+        <a href="{{ url_for('main.index') }}#roadmap-title">Roadmap</a>
+        <a href="{{ url_for('main.intelligence') }}">Threat intel</a>
+        <a href="{{ url_for('main.alerts') }}">Security alerts</a>
+        <a href="{{ url_for('main.reports') }}">Reports</a>
+        <a href="{{ url_for('main.demo_mode') }}">Demo mode</a>
+      </nav>
+      <span class="environment"><span class="status-dot"></span> Local learning project</span>
+    </header>
+    <main>
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="footer">
+      Defensive analysis only. Use authorized datasets and systems.
+    </footer>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  </body>
+</html>

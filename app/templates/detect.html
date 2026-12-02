@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Threat detection · Sentinel Security Lab{% endblock %}
+
+{% block content %}
+<section class="page-intro">
+  <p class="eyebrow">MODEL WORKFLOW · PREDICTION</p>
+  <h1>Threat detection</h1>
+  <p class="intro">Run the trained classifier against an authorized traffic CSV. Predictions are model estimates, not proof that an event is malicious.</p>
+</section>
+
+<section class="workflow-panel" aria-labelledby="model-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">TRAINED RANDOM FOREST</p>
+      <h2 id="model-title">Model status</h2>
+    </div>
+    {% if model_available %}
+    <span class="preview-badge real-badge"><span class="status-dot"></span> MODEL READY</span>
+    {% else %}
+    <span class="preview-badge">NOT TRAINED</span>
+    {% endif %}
+  </div>
+
+  {% if metrics %}
+  <p class="form-help">Evaluation uses a held-out test split from {{ metrics.dataset_rows|int }} labeled records ({{ metrics.train_rows|int }} train / {{ metrics.test_rows|int }} test). These are measured metrics from the saved model.</p>
+  <div class="metric-grid model-metrics">
+    <article class="metric-card"><p class="metric-label">Accuracy</p><p class="metric-value">{{ "%.3f"|format(metrics.accuracy) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Macro precision</p><p class="metric-value">{{ "%.3f"|format(metrics.precision_macro) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Macro recall</p><p class="metric-value">{{ "%.3f"|format(metrics.recall_macro) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Macro F1</p><p class="metric-value">{{ "%.3f"|format(metrics.f1_macro) }}</p></article>
+  </div>
+  <p class="form-help">Classes: {{ metrics.classes|join(", ") }}</p>
+  {% else %}
+  <div class="notice">
+    <span class="notice-icon" aria-hidden="true">i</span>
+    <p>No trained model or measured metrics are available yet. Train from a labeled dataset; this page will not show placeholder scores.</p>
+  </div>
+  <div class="command-block">
+    <p>1. Place an authorized labeled CSV in <code>data/raw/</code>.</p>
+    <p>2. Train and evaluate (replace the filename if needed):</p>
+    <code>python -m app.train_model --dataset data/raw/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv --label-column Label</code>
+  </div>
+  {% endif %}
+</section>
+
+<section class="workflow-panel" aria-labelledby="detect-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">AUTHORIZED TRAFFIC DATA ONLY</p>
+      <h2 id="detect-title">Analyze a CSV</h2>
+    </div>
+  </div>
+  <p class="form-help">Use the same traffic feature columns used for training. A target/Label column is ignored during prediction.</p>
+  <form class="upload-form" method="post" enctype="multipart/form-data">
+    <label class="file-label" for="detection-file">Traffic CSV</label>
+    <input id="detection-file" name="file" type="file" accept=".csv,text/csv" required>
+    <button class="primary-button" type="submit" {% if not model_available %}disabled{% endif %}>Run threat detection</button>
+  </form>
+  {% if error %}
+  <div class="form-error" role="alert">{{ error }}</div>
+  {% endif %}
+</section>
+
+{% if result %}
+<section class="workflow-panel" aria-labelledby="results-title">
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">REAL MODEL PREDICTIONS · {{ result.summary.filename }}</p>
+      <h2 id="results-title">Analysis results</h2>
+    </div>
+    <a class="primary-button button-link" href="{{ result.download_url }}">Download results CSV</a>
+  </div>
+  <div class="metric-grid">
+    <article class="metric-card"><p class="metric-label">Traffic analyzed</p><p class="metric-value">{{ "{:,}".format(result.summary.total) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Normal traffic</p><p class="metric-value normal-value">{{ "{:,}".format(result.summary.normal) }}</p></article>
+    <article class="metric-card"><p class="metric-label">Malicious traffic</p><p class="metric-value warning-value">{{ "{:,}".format(result.summary.malicious) }}</p></article>
+    <article class="metric-card"><p class="metric-label">High-risk alerts</p><p class="metric-value danger-value">{{ "{:,}".format(result.summary.high_risk) }}</p></article>
+  </div>
+  <h3 class="subheading">Detected categories</h3>
+  {% if result.summary.attack_distribution %}
+  <div class="summary-pills">{% for item in result.summary.attack_distribution %}<span>{{ item.label }} <strong>{{ item.count }}</strong></span>{% endfor %}</div>
+  {% else %}
+  <p class="empty-state">No malicious traffic was predicted.</p>
+  {% endif %}
+  <h3 class="subheading">Predictions by row</h3>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <thead><tr>{% for column in result.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in result.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% if result.truncated %}<p class="form-help">Showing the first 100 rows; download the CSV for all predictions.</p>{% endif %}
+  <p class="form-help">These are model predictions. Validate important alerts with additional evidence before taking action.</p>
+</section>
+{% endif %}
+{% endblock %}
